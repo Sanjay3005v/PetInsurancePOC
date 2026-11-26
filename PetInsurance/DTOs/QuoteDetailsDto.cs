@@ -11,6 +11,10 @@ public class QuoteDetailsDto
     public string LastName{get; set;} = string.Empty;
     public string Phone {get; set;} = string.Empty;
     public string ZipCode {get; set;} = string.Empty;
+    public string AddressLine1 { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public string State { get; set; } = string.Empty;
+    public string CommunicationPreference { get; set; } = string.Empty;
     public string Email {get; set;} =string.Empty;
     public string PetName {get; set;} =string.Empty;
     public string Species { get; set; } = string.Empty;
@@ -26,6 +30,9 @@ public class QuoteDetailsDto
     public decimal WellnessAmount { get; set; }
     public decimal DiscountAmount { get; set; }
     public decimal FinalPremium { get; set; }
+    public decimal AnnualPremium { get; set; }
+    public string PaymentFrequency { get; set; } = string.Empty;
+    public string CoverageType { get; set; } = string.Empty;
     public decimal AnnualLimit {get; set;}
     public decimal Deductible {get; set;}
     public decimal ReimbursementPct {get; set;}

@@ -11,7 +11,8 @@ public class Pet
     public string Breed {get; set;} = string.Empty;
     public DateOnly DateOfBirth {get; set;} 
     public string Gender {get; set;} = string.Empty;
-    public bool HasPreExistingCondition {get; set;} 
+    public bool HasPreExistingCondition {get; set;}
+    public bool IsActive { get; set; } = true;
     public Customer? Customer {get; set;}
     public ICollection<Quote> Quotes {get; set;} =[];
 }

@@ -214,7 +214,17 @@ public class ExcelService : IExcelService
                     LastName = GetVal<string>(GetCell(row, custMap, "LastName", 3)) ?? "",
                     Email = email,
                     Phone = GetVal<string>(GetCell(row, custMap, "Phone", 5)) ?? "",
-                    ZipCode = GetVal<string>(GetCell(row, custMap, "ZipCode", 6)) ?? ""
+                    ZipCode = GetVal<string>(GetCell(row, custMap, "ZipCode", 6)) ?? "",
+                    Addresses =
+                    [
+                        new Address
+                        {
+                            Line1 = "Primary Address",
+                            City = "",
+                            State = "",
+                            ZipCode = GetVal<string>(GetCell(row, custMap, "ZipCode", 6)) ?? ""
+                        }
+                    ]
                 };
                 await _context.Customers.AddAsync(existingCustomer);
                 await _context.SaveChangesAsync();
@@ -311,6 +321,22 @@ public class ExcelService : IExcelService
                     finalPrem = ParseDecimal(GetCell(row, quoteMap, "FinalPremium", 20), basePrem + ageAdj + wellnessAmt - discAmt);
                 }
 
+                var dbCustomer = await _context.Customers.FindAsync(dbCustomerId);
+                var dbPet = await _context.Pets.FindAsync(dbPetId);
+                int petAge = 0;
+                if (dbPet != null && dbPet.DateOfBirth != default)
+                {
+                    var today = DateOnly.FromDateTime(DateTime.Today);
+                    petAge = today.Year - dbPet.DateOfBirth.Year;
+                    if (dbPet.DateOfBirth > today.AddYears(-petAge)) petAge--;
+                    petAge = Math.Max(0, petAge);
+                }
+
+                decimal annualLimitVal = ParseDecimal(GetCell(row, quoteMap, "AnnualLimit", 21), 5000m);
+                decimal deductibleVal = ParseDecimal(GetCell(row, quoteMap, "Deductible", 22), 250m);
+                decimal reimPctVal = ParseDecimal(GetCell(row, quoteMap, "ReimbursementPct", 23), 0.80m);
+                bool wellnessVal = ParseBool(GetCell(row, quoteMap, "WellnessAddon", 24) ?? GetCell(row, quoteMap, "Wellness", 24));
+
                 existingQuote = new Quote
                 {
                     QuoteNumber = quoteNumber,
@@ -323,7 +349,20 @@ public class ExcelService : IExcelService
                     AgeAdjustment = ageAdj,
                     WellnessAmount = wellnessAmt,
                     DiscountAmount = discAmt,
-                    FinalPremium = finalPrem
+                    FinalPremium = finalPrem,
+                    CustomerName = dbCustomer != null ? $"{dbCustomer.FirstName} {dbCustomer.LastName}".Trim() : "",
+                    CustomerEmail = dbCustomer?.Email ?? "",
+                    CustomerPhone = dbCustomer?.Phone ?? "",
+                    PetName = dbPet?.PetName ?? "",
+                    PetType = dbPet?.Species ?? "",
+                    Breed = dbPet?.Breed ?? "",
+                    Age = petAge,
+                    AnnualPremium = finalPrem * 12,
+                    PaymentFrequency = "Monthly",
+                    CoverageType = wellnessVal ? "Comprehensive + Wellness" : "Accident & Illness",
+                    AnnualLimit = annualLimitVal,
+                    Deductible = deductibleVal,
+                    ReimbursementPct = reimPctVal
                 };
                 await _context.Quotes.AddAsync(existingQuote);
                 await _context.SaveChangesAsync();
