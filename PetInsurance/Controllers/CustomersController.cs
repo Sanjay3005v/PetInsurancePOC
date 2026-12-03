@@ -23,39 +23,39 @@ public class CustomersController : ControllerBase
         var customers = await _customerRepository.SearchActiveCustomersAsync(query, limit);
         var today = DateOnly.FromDateTime(DateTime.Today);
 
-        var result = customers.Select(c =>
+        var result = customers.Select(c => new CustomerSearchDto
         {
-            var primaryAddress = c.Addresses.FirstOrDefault();
-            return new CustomerSearchDto
+            CustomerId = c.CustomerId,
+            FirstName = c.FirstName,
+            LastName = c.LastName,
+            FullName = $"{c.FirstName} {c.LastName}".Trim(),
+            Email = c.Email,
+            Phone = c.Phone,
+            ZipCode = c.ZipCode,
+            CommunicationPreference = c.CommunicationPreference,
+            AddressLine1 = c.AddressLine1,
+            City = c.City,
+            State = c.State,
+            Pets = c.Pets.Where(p => p.IsActive).Select(p =>
             {
-                CustomerId = c.CustomerId,
-                FirstName = c.FirstName,
-                LastName = c.LastName,
-                FullName = $"{c.FirstName} {c.LastName}".Trim(),
-                Email = c.Email,
-                Phone = c.Phone,
-                ZipCode = c.ZipCode,
-                CommunicationPreference = c.CommunicationPreference,
-                AddressLine1 = primaryAddress?.Line1 ?? string.Empty,
-                City = primaryAddress?.City ?? string.Empty,
-                State = primaryAddress?.State ?? string.Empty,
-                Pets = c.Pets.Where(p => p.IsActive).Select(p =>
+                int age = today.Year - p.DateOfBirth.Year;
+                if (p.DateOfBirth > today.AddYears(-age)) age--;
+                return new CustomerPetSummaryDto
                 {
-                    int age = today.Year - p.DateOfBirth.Year;
-                    if (p.DateOfBirth > today.AddYears(-age)) age--;
-                    return new CustomerPetSummaryDto
-                    {
-                        PetId = p.PetId,
-                        PetName = p.PetName,
-                        Species = p.Species,
-                        Breed = p.Breed,
-                        DateOfBirth = p.DateOfBirth,
-                        Age = Math.Max(0, age),
-                        Gender = p.Gender,
-                        HasPreExistingCondition = p.HasPreExistingCondition
-                    };
-                }).ToList()
-            };
+                    PetId = p.PetId,
+                    PetName = p.PetName,
+                    Species = p.Species,
+                    Breed = p.Breed,
+                    DateOfBirth = p.DateOfBirth,
+                    Age = Math.Max(0, age),
+                    Gender = p.Gender,
+                    HasPreExistingCondition = p.HasPreExistingCondition,
+                    Weight = p.Weight,
+                    VaccinationStatus = p.VaccinationStatus,
+                    MicrochipNumber = p.MicrochipNumber,
+                    Color = p.Color
+                };
+            }).ToList()
         }).ToList();
 
         return Ok(result);

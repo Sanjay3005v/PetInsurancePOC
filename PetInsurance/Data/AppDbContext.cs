@@ -16,7 +16,6 @@ public class AppDbContext : DbContext
     public DbSet<Quote> Quotes => Set<Quote>();
     public DbSet<QuoteCoverage> QuoteCoverages => Set<QuoteCoverage>();
     public DbSet<AppUser> Users => Set<AppUser>();
-    public DbSet<Address> Addresses => Set<Address>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -27,14 +26,6 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Pet>().ToTable("Pets");
         modelBuilder.Entity<Quote>().ToTable("Quotes");
         modelBuilder.Entity<QuoteCoverage>().ToTable("QuoteCoverages");
-        modelBuilder.Entity<Address>().ToTable("Addresses");
-
-        // Customer -> Addresses (1:M)
-        modelBuilder.Entity<Customer>()
-            .HasMany(c => c.Addresses)
-            .WithOne(a => a.Customer)
-            .HasForeignKey(a => a.CustomerId)
-            .OnDelete(DeleteBehavior.Cascade);
 
         // Convert DateOnly for Pet.DateOfBirth to handle Postgres timestamp/date smoothly
         modelBuilder.Entity<Pet>()
@@ -68,16 +59,23 @@ public class AppDbContext : DbContext
         .HasForeignKey<QuoteCoverage>(qc => qc.QuoteId);
 
         // Shared DB default values
-        modelBuilder.Entity<Customer>()
-            .Property(c => c.CommunicationPreference)
-            .HasDefaultValue(string.Empty);
-        modelBuilder.Entity<Customer>()
-            .Property(c => c.IsActive)
-            .HasDefaultValue(true);
+        modelBuilder.Entity<Customer>(entity =>
+        {
+            entity.Property(c => c.CommunicationPreference).HasDefaultValue(string.Empty);
+            entity.Property(c => c.IsActive).HasDefaultValue(true);
+            entity.Property(c => c.AddressLine1).HasDefaultValue(string.Empty);
+            entity.Property(c => c.City).HasDefaultValue(string.Empty);
+            entity.Property(c => c.State).HasDefaultValue(string.Empty);
+        });
 
-        modelBuilder.Entity<Pet>()
-            .Property(p => p.IsActive)
-            .HasDefaultValue(true);
+        modelBuilder.Entity<Pet>(entity =>
+        {
+            entity.Property(p => p.IsActive).HasDefaultValue(true);
+            entity.Property(p => p.Weight).HasDefaultValue(0m);
+            entity.Property(p => p.VaccinationStatus).HasDefaultValue("Unknown");
+            entity.Property(p => p.MicrochipNumber).HasDefaultValue(string.Empty);
+            entity.Property(p => p.Color).HasDefaultValue("Unknown");
+        });
 
         modelBuilder.Entity<Quote>(entity =>
         {

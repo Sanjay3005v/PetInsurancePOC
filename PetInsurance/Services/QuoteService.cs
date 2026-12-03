@@ -110,7 +110,14 @@ public class QuoteService : IQuoteService
             throw new BusinessRuleException("Duplicate active quote exists.");
         }
          
-        var premium = _premiumCalculatorService.CalculatePremium(petAge,dto.Wellness,false);
+        var premium = _premiumCalculatorService.CalculatePremium(
+            petAge,
+            pet,
+            dto.AnnualLimit,
+            dto.Deductible,
+            dto.ReimbursementPct,
+            dto.Wellness,
+            false);
          
         var quote = new Quote
         {
@@ -204,8 +211,6 @@ public class QuoteService : IQuoteService
             return null;
         }
          
-        var primaryAddress = quote.Customer?.Addresses.FirstOrDefault();
-
         return new QuoteDetailsDto
         {
             QuoteId = quote.QuoteId,
@@ -216,9 +221,9 @@ public class QuoteService : IQuoteService
             Phone = quote.Customer?.Phone ?? "",
             Email = quote.Customer?.Email ?? "",
             ZipCode = quote.Customer?.ZipCode ?? "",
-            AddressLine1 = primaryAddress?.Line1 ?? "",
-            City = primaryAddress?.City ?? "",
-            State = primaryAddress?.State ?? "",
+            AddressLine1 = quote.Customer?.AddressLine1 ?? "",
+            City = quote.Customer?.City ?? "",
+            State = quote.Customer?.State ?? "",
             CommunicationPreference = quote.Customer?.CommunicationPreference ?? "",
             PetName = quote.Pet?.PetName ?? "",
             Species = quote.Pet?.Species ?? "",
@@ -226,6 +231,10 @@ public class QuoteService : IQuoteService
             DateOfBirth = quote.Pet?.DateOfBirth,
             Gender = quote.Pet?.Gender ?? "" , 
             HasPreExistingCondition = quote.Pet?.HasPreExistingCondition ?? false,
+            Weight = quote.Pet?.Weight ?? 0m,
+            VaccinationStatus = quote.Pet?.VaccinationStatus ?? "Unknown",
+            MicrochipNumber = quote.Pet?.MicrochipNumber ?? "",
+            Color = quote.Pet?.Color ?? "Unknown",
             CreatedDate = quote.CreatedDate,
             ExpiryDate = quote.ExpiryDate,
             Status = quote.Status.ToString(),
@@ -273,18 +282,20 @@ public class QuoteService : IQuoteService
             ? CalculatePetAge(quote.Pet.DateOfBirth)
             : 1;
 
+        decimal annualLimit = quote.QuoteCoverage?.AnnualLimit ?? (dto.AnnualLimit > 0 ? dto.AnnualLimit : quote.AnnualLimit);
+        decimal deductible = quote.QuoteCoverage?.Deductible ?? (dto.Deductible > 0 ? dto.Deductible : quote.Deductible);
+        decimal reimbursementPct = quote.QuoteCoverage?.ReimbursementPct ?? (dto.ReimbursementPct > 0 ? dto.ReimbursementPct : quote.ReimbursementPct);
+
         bool wellness = quote.QuoteCoverage?.Wellness ?? dto.Wellness;
-        var premium = _premiumCalculatorService.CalculatePremium(petAge, wellness, false);
+        var premium = quote.Pet != null
+            ? _premiumCalculatorService.CalculatePremium(petAge, quote.Pet, annualLimit, deductible, reimbursementPct, wellness, false)
+            : _premiumCalculatorService.CalculatePremium(petAge, wellness, false);
 
         quote.BasePremium = premium.BasePremium;
         quote.AgeAdjustment = premium.AgeAdjustment;
         quote.WellnessAmount = premium.WellnessAmount;
         quote.DiscountAmount = premium.DiscountAmount;
         quote.FinalPremium = premium.FinalPremium;
-
-        decimal annualLimit = quote.QuoteCoverage?.AnnualLimit ?? (dto.AnnualLimit > 0 ? dto.AnnualLimit : quote.AnnualLimit);
-        decimal deductible = quote.QuoteCoverage?.Deductible ?? (dto.Deductible > 0 ? dto.Deductible : quote.Deductible);
-        decimal reimbursementPct = quote.QuoteCoverage?.ReimbursementPct ?? (dto.ReimbursementPct > 0 ? dto.ReimbursementPct : quote.ReimbursementPct);
 
         string? resolvedCoverageTypeInput = !string.IsNullOrWhiteSpace(dto.CoverageType)
             ? dto.CoverageType
@@ -368,7 +379,14 @@ public class QuoteService : IQuoteService
         // Toggle discount if not specified, or use specified applyDiscount value
         bool effectiveDiscount = applyDiscount || quote.DiscountAmount == 0;
         
-        var premium = _premiumCalculatorService.CalculatePremium(petAge, quote.QuoteCoverage.Wellness, effectiveDiscount);
+        var premium = _premiumCalculatorService.CalculatePremium(
+            petAge,
+            quote.Pet,
+            quote.QuoteCoverage.AnnualLimit,
+            quote.QuoteCoverage.Deductible,
+            quote.QuoteCoverage.ReimbursementPct,
+            quote.QuoteCoverage.Wellness,
+            effectiveDiscount);
         
         quote.BasePremium = premium.BasePremium;
         quote.AgeAdjustment = premium.AgeAdjustment;
@@ -411,9 +429,31 @@ public class QuoteService : IQuoteService
 
     private static string ResolveCoverageType(string? coverageType, bool wellness)
     {
-        return !string.IsNullOrWhiteSpace(coverageType)
-            ? coverageType.Trim()
-            : (wellness ? "Comprehensive + Wellness" : "Accident & Illness");
+        if (string.IsNullOrWhiteSpace(coverageType))
+        {
+            return wellness ? "Comprehensive + Wellness" : "Accident & Illness";
+        }
+
+        string trimmed = coverageType.Trim();
+        if (trimmed.Equals("Comprehensive + Wellness", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.Equals("Comprehensive+Wellness", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Comprehensive + Wellness";
+        }
+        if (trimmed.Equals("Wellness", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Wellness";
+        }
+        if (trimmed.Equals("Illness Only", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Illness Only";
+        }
+        if (trimmed.Equals("Comprehensive", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Comprehensive";
+        }
+
+        return trimmed;
     }
 
     private static void SyncQuoteDenormalizedFields(

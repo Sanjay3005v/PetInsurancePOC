@@ -215,16 +215,7 @@ public class ExcelService : IExcelService
                     Email = email,
                     Phone = GetVal<string>(GetCell(row, custMap, "Phone", 5)) ?? "",
                     ZipCode = GetVal<string>(GetCell(row, custMap, "ZipCode", 6)) ?? "",
-                    Addresses =
-                    [
-                        new Address
-                        {
-                            Line1 = "Primary Address",
-                            City = "",
-                            State = "",
-                            ZipCode = GetVal<string>(GetCell(row, custMap, "ZipCode", 6)) ?? ""
-                        }
-                    ]
+                    AddressLine1 = "Primary Address"
                 };
                 await _context.Customers.AddAsync(existingCustomer);
                 await _context.SaveChangesAsync();

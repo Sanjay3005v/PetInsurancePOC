@@ -28,4 +28,8 @@ public class CustomerPetSummaryDto
     public int Age { get; set; }
     public string Gender { get; set; } = string.Empty;
     public bool HasPreExistingCondition { get; set; }
+    public decimal Weight { get; set; }
+    public string VaccinationStatus { get; set; } = "Unknown";
+    public string MicrochipNumber { get; set; } = string.Empty;
+    public string Color { get; set; } = "Unknown";
 }

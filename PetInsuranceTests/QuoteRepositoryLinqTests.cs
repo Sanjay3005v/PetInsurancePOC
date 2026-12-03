@@ -121,17 +121,9 @@ public class QuoteRepositoryLinqTests
     }
 
     [Test]
-    public async Task GetQuoteByIdAsync_IncludesCustomerAddressesPetAndCoverage()
+    public async Task GetQuoteByIdAsync_IncludesCustomerPetAndCoverage()
     {
         var q = await _context.Quotes.FirstAsync(x => x.QuoteNumber == "QT-001");
-        _context.Addresses.Add(new Address
-        {
-            CustomerId = q.CustomerId,
-            Line1 = "100 Main St",
-            City = "New York",
-            State = "NY",
-            ZipCode = "10001"
-        });
         _context.QuoteCoverages.Add(new QuoteCoverage
         {
             QuoteId = q.QuoteId,
@@ -148,7 +140,6 @@ public class QuoteRepositoryLinqTests
 
         loaded.Should().NotBeNull();
         loaded!.Customer.Should().NotBeNull();
-        loaded.Customer!.Addresses.Should().ContainSingle(a => a.Line1 == "100 Main St");
         loaded.Pet.Should().NotBeNull();
         loaded.QuoteCoverage.Should().NotBeNull();
     }

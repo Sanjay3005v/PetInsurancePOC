@@ -13,6 +13,10 @@ public class Pet
     public string Gender {get; set;} = string.Empty;
     public bool HasPreExistingCondition {get; set;}
     public bool IsActive { get; set; } = true;
+    public decimal Weight { get; set; }
+    public string VaccinationStatus { get; set; } = "Unknown";
+    public string MicrochipNumber { get; set; } = string.Empty;
+    public string Color { get; set; } = "Unknown";
     public Customer? Customer {get; set;}
     public ICollection<Quote> Quotes {get; set;} =[];
 }

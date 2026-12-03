@@ -110,4 +110,39 @@ public class ValidatorTests
 
         result.IsValid.Should().BeTrue();
     }
+
+    [TestCase("Comprehensive + Wellness")]
+    [TestCase("Wellness")]
+    [TestCase("Illness Only")]
+    [TestCase("Comprehensive")]
+    [TestCase("")]
+    public void CreateQuoteDtoValidator_ValidCoverageTypes_PassesValidation(string coverageType)
+    {
+        var dto = new CreateQuoteDto
+        {
+            CustomerId = 1,
+            PetId = 10,
+            CoverageType = coverageType
+        };
+
+        var result = _validator.Validate(dto);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public void CreateQuoteDtoValidator_InvalidCoverageType_FailsValidation()
+    {
+        var dto = new CreateQuoteDto
+        {
+            CustomerId = 1,
+            PetId = 10,
+            CoverageType = "Dental Only"
+        };
+
+        var result = _validator.Validate(dto);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateQuoteDto.CoverageType));
+    }
 }

@@ -12,8 +12,10 @@ public class Customer
     public string ZipCode {get; set;} = string.Empty;
     public string CommunicationPreference { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
+    public string AddressLine1 { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public string State { get; set; } = string.Empty;
 
     public ICollection<Pet> Pets {get; set;} = [];
     public ICollection<Quote> Quotes {get; set;} = [];
-    public ICollection<Address> Addresses {get; set;} = [];
 }

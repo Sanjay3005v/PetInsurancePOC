@@ -21,7 +21,11 @@ public class QuoteDetailsDto
     public string Breed {get; set;} = string.Empty;
     public DateOnly? DateOfBirth {get; set;} 
     public string Gender {get; set;} = string.Empty;
-    public bool HasPreExistingCondition {get; set;} 
+    public bool HasPreExistingCondition {get; set;}
+    public decimal Weight { get; set; }
+    public string VaccinationStatus { get; set; } = "Unknown";
+    public string MicrochipNumber { get; set; } = string.Empty;
+    public string Color { get; set; } = "Unknown";
     public DateTime CreatedDate { get; set; }
     public DateTime ExpiryDate { get; set; }
     public string Status { get; set; } = string.Empty;

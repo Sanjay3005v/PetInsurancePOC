@@ -19,7 +19,6 @@ public class QuoteRepository :IQuoteRepository
     {
         return await _context.Quotes
         .Include(q => q.Customer)
-            .ThenInclude(c => c!.Addresses)
         .Include(q => q.Pet)
         .Include(q => q.QuoteCoverage)
         .FirstOrDefaultAsync(q => q.QuoteId == quoteId);

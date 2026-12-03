@@ -18,14 +18,12 @@ public class CustomerRepository : ICustomerRepository
     public async Task<Customer?> GetCustomerByIdAsync(int customerId)
     {
         return await _context.Customers
-            .Include(c => c.Addresses)
             .FirstOrDefaultAsync(c => c.CustomerId == customerId);
     }
      
     public async Task<Customer?> GetCustomerByEmailAsync(string email)
     {
         return await _context.Customers
-            .Include(c => c.Addresses)
             .FirstOrDefaultAsync(c => c.Email == email);
     }
 
@@ -34,7 +32,6 @@ public class CustomerRepository : ICustomerRepository
         int safeLimit = limit is > 0 and <= 50 ? limit : 20;
 
         var customersQuery = _context.Customers
-            .Include(c => c.Addresses)
             .Include(c => c.Pets.Where(p => p.IsActive))
             .Where(c => c.IsActive);
 

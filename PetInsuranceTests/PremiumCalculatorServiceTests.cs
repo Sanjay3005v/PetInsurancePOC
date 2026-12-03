@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.Options;
 using NUnit.Framework;
+using PetInsurance.Models;
 using PetInsurance.Services;
 using PetInsurance.Settings;
 
@@ -75,5 +76,68 @@ public class PremiumCalculatorServiceTests
 
         // Assert: 50 - 100 = -50, max(0, -50) = 0
         result.FinalPremium.Should().Be(0.00m);
+    }
+
+    [Test]
+    public void CalculatePremium_WithWeightPreExistingOverdueVaccinationAndHighCoverage_AppliesRiskAndScaling()
+    {
+        var pet = new Pet
+        {
+            Species = "Dog",
+            Weight = 60m,
+            HasPreExistingCondition = true,
+            VaccinationStatus = "Overdue",
+            MicrochipNumber = ""
+        };
+
+        // Base: 50 * 1.0 (Dog) * 1.15 (15000 limit) * 1.10 (100 deductible) * 1.10 (90% reimb) = 69.575 -> 69.58
+        // Risk: +20 (senior) + 20 (>50 lbs) + 20 (pre-existing) + 15 (overdue) = 75
+        // Wellness: +15, Discount: 0
+        // Final: 69.58 + 75 + 15 = 159.58
+        var result = _calculator.CalculatePremium(
+            petAge: 8,
+            pet: pet,
+            annualLimit: 15000m,
+            deductible: 100m,
+            reimbursementPct: 90m,
+            wellnessSelected: true,
+            applyDiscount: false);
+
+        result.BasePremium.Should().Be(69.58m);
+        result.AgeAdjustment.Should().Be(75.00m);
+        result.WellnessAmount.Should().Be(15.00m);
+        result.DiscountAmount.Should().Be(0.00m);
+        result.FinalPremium.Should().Be(159.58m);
+    }
+
+    [Test]
+    public void CalculatePremium_CatWithUpToDateVaccinationAndMicrochip_AppliesDiscounts()
+    {
+        var pet = new Pet
+        {
+            Species = "Cat",
+            Weight = 12m,
+            HasPreExistingCondition = false,
+            VaccinationStatus = "UpToDate",
+            MicrochipNumber = "CHIP-999"
+        };
+
+        // Base: 50 * 0.90 (Cat) * 0.90 (5000 limit) * 0.90 (500 deductible) * 0.90 (70% reimb) = 32.805 -> 32.80
+        // Risk: 0, Wellness: 0
+        // Discount: 10 (promo) + 5 (vaccinated) + 5 (microchip) = 20
+        // Final: 32.80 - 20 = 12.80
+        var result = _calculator.CalculatePremium(
+            petAge: 3,
+            pet: pet,
+            annualLimit: 5000m,
+            deductible: 500m,
+            reimbursementPct: 70m,
+            wellnessSelected: false,
+            applyDiscount: true);
+
+        result.BasePremium.Should().Be(32.80m);
+        result.AgeAdjustment.Should().Be(0.00m);
+        result.DiscountAmount.Should().Be(20.00m);
+        result.FinalPremium.Should().Be(12.80m);
     }
 }

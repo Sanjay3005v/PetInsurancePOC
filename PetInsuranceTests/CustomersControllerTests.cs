@@ -36,11 +36,10 @@ public class CustomersControllerTests
                 Phone = "555-0101",
                 ZipCode = "10001",
                 CommunicationPreference = "Email",
+                AddressLine1 = "120 Broadway",
+                City = "New York",
+                State = "NY",
                 IsActive = true,
-                Addresses =
-                [
-                    new Address { Line1 = "120 Broadway", City = "New York", State = "NY", ZipCode = "10001" }
-                ],
                 Pets =
                 [
                     new Pet
@@ -53,6 +52,10 @@ public class CustomersControllerTests
                         DateOfBirth = DateOnly.FromDateTime(DateTime.Today).AddYears(-3),
                         Gender = "Female",
                         HasPreExistingCondition = false,
+                        Weight = 55m,
+                        VaccinationStatus = "UpToDate",
+                        MicrochipNumber = "MC-123",
+                        Color = "Golden",
                         IsActive = true
                     },
                     new Pet

@@ -86,7 +86,7 @@ public class QuoteServiceTests
         _mockCustomerRepo.Setup(r => r.GetCustomerByEmailAsync(dto.Email)).ReturnsAsync(customer);
         _mockPetRepo.Setup(r => r.GetPetByCustomerAndNameAsync(1, dto.PetName)).ReturnsAsync(pet);
         _mockQuoteRepo.Setup(r => r.HasDuplicateActiveQuoteAsync(1, 10, 5000, 250, 80, true)).ReturnsAsync(false);
-        _mockCalculator.Setup(c => c.CalculatePremium(3, true, false)).Returns((50, 0, 15, 0, 65));
+        _mockCalculator.Setup(c => c.CalculatePremium(3, pet, 5000, 250, 80, true, false)).Returns((50, 0, 15, 0, 65));
 
         // Act
         int quoteId = await _quoteService.CreateQuoteAsync(dto);
@@ -237,7 +237,7 @@ public class QuoteServiceTests
         _mockCustomerRepo.Setup(r => r.GetCustomerByIdAsync(1)).ReturnsAsync(customer);
         _mockPetRepo.Setup(r => r.GetPetByIdAsync(10)).ReturnsAsync(pet);
         _mockQuoteRepo.Setup(r => r.HasDuplicateActiveQuoteAsync(1, 10, 10000, 500, 90, true)).ReturnsAsync(false);
-        _mockCalculator.Setup(c => c.CalculatePremium(4, true, false)).Returns((50, 0, 15, 0, 65));
+        _mockCalculator.Setup(c => c.CalculatePremium(4, pet, 10000, 500, 90, true, false)).Returns((50, 0, 15, 0, 65));
 
         // Act
         await _quoteService.CreateQuoteAsync(dto);
@@ -303,10 +303,9 @@ public class QuoteServiceTests
             Email = "jane@example.com",
             Phone = "111-1111",
             ZipCode = "00000",
-            Addresses =
-            [
-                new Address { AddressId = 1, CustomerId = 1, Line1 = "Old St", City = "OldCity", State = "OS", ZipCode = "00000" }
-            ]
+            AddressLine1 = "Old St",
+            City = "OldCity",
+            State = "OS"
         };
         var pet = new Pet
         {
@@ -338,7 +337,7 @@ public class QuoteServiceTests
         };
 
         _mockQuoteRepo.Setup(r => r.GetQuoteByIdAsync(10)).ReturnsAsync(quote);
-        _mockCalculator.Setup(c => c.CalculatePremium(5, true, false)).Returns((50, 0, 15, 0, 65));
+        _mockCalculator.Setup(c => c.CalculatePremium(5, pet, 15000, 100, 90, true, false)).Returns((50, 0, 15, 0, 65));
 
         var dto = new UpdateQuoteDto
         {
@@ -357,7 +356,7 @@ public class QuoteServiceTests
         // Assert: Customer & Pet remain untouched; Quote & QuoteCoverage are updated
         updated.Should().BeTrue();
         customer.FirstName.Should().Be("Jane");
-        customer.Addresses.First().Line1.Should().Be("Old St");
+        customer.AddressLine1.Should().Be("Old St");
         pet.PetName.Should().Be("Rex");
 
         quote.CustomerName.Should().Be("Jane Doe");
@@ -412,7 +411,9 @@ public class QuoteServiceTests
                 Phone = "555-3333",
                 ZipCode = "30301",
                 CommunicationPreference = "Email",
-                Addresses = [new Address { Line1 = "10 Peachtree St", City = "Atlanta", State = "GA", ZipCode = "30301" }]
+                AddressLine1 = "10 Peachtree St",
+                City = "Atlanta",
+                State = "GA"
             },
             Pet = new Pet
             {
@@ -420,7 +421,11 @@ public class QuoteServiceTests
                 Species = "Dog",
                 Breed = "Boxer",
                 DateOfBirth = new DateOnly(2022, 1, 1),
-                Gender = "Female"
+                Gender = "Female",
+                Weight = 42m,
+                VaccinationStatus = "UpToDate",
+                MicrochipNumber = "MC-888",
+                Color = "Fawn"
             },
             QuoteCoverage = new QuoteCoverage
             {
@@ -488,7 +493,7 @@ public class QuoteServiceTests
             QuoteCoverage = new QuoteCoverage { Wellness = true }
         };
         _mockQuoteRepo.Setup(r => r.GetQuoteByIdAsync(12)).ReturnsAsync(quote);
-        _mockCalculator.Setup(c => c.CalculatePremium(3, true, true)).Returns((50, 0, 15, 10, 55));
+        _mockCalculator.Setup(c => c.CalculatePremium(3, quote.Pet!, 0, 0, 0, true, true)).Returns((50, 0, 15, 10, 55));
 
         bool result = await _quoteService.RecalculateQuoteAsync(12, applyDiscount: true);
 
@@ -523,7 +528,7 @@ public class QuoteServiceTests
             QuoteCoverage = new QuoteCoverage { AnnualLimit = 5000, Deductible = 250, ReimbursementPct = 80, Wellness = true }
         };
         _mockQuoteRepo.Setup(r => r.GetQuoteByIdAsync(16)).ReturnsAsync(quote);
-        _mockCalculator.Setup(c => c.CalculatePremium(2, false, false)).Returns((50, 0, 0, 0, 50));
+        _mockCalculator.Setup(c => c.CalculatePremium(2, quote.Pet!, 5000, 250, 80, false, false)).Returns((50, 0, 0, 0, 50));
 
         bool result = await _quoteService.UpdateQuoteAsync(16, new UpdateQuoteDto { Wellness = false });
 

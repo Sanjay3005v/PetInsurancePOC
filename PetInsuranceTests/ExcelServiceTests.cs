@@ -167,9 +167,10 @@ public class ExcelServiceTests
         importedPet!.Gender.Should().Be("Male");
         importedPet.HasPreExistingCondition.Should().BeTrue();
 
-        var importedCustomer = await newContext.Customers.Include(c => c.Addresses).FirstOrDefaultAsync(c => c.Email == "john.doe@example.com");
+        var importedCustomer = await newContext.Customers.FirstOrDefaultAsync(c => c.Email == "john.doe@example.com");
         importedCustomer.Should().NotBeNull();
-        importedCustomer!.Addresses.Should().ContainSingle(a => a.ZipCode == "90210");
+        importedCustomer!.ZipCode.Should().Be("90210");
+        importedCustomer.AddressLine1.Should().Be("Primary Address");
 
         var importedQuote = await newContext.Quotes.FirstOrDefaultAsync(q => q.QuoteNumber == "QT-10000001");
         importedQuote.Should().NotBeNull();
