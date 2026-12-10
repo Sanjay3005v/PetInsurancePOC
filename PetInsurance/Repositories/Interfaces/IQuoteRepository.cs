@@ -16,5 +16,6 @@ public interface IQuoteRepository
     Task<(List<Quote> Items, int TotalCount)> SearchQuotesAsync(SearchQuoteDto dto);
     Task<DashboardDto> GetDashboardMetricsAsync();
     Task SyncRelatedQuotesAsync(Customer? customer, Pet? pet, int excludeQuoteId);
+    Task<int> ExpireOverdueQuotesAsync(DateTime utcNow);
     Task SaveQuoteChangesAsync();
 }

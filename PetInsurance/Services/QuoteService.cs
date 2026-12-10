@@ -490,4 +490,46 @@ public class QuoteService : IQuoteService
         quote.Deductible = deductible;
         quote.ReimbursementPct = reimbursementPct;
     }
+
+    public async Task<BatchQuoteResultDto> CreateQuotesBatchAsync(IEnumerable<CreateQuoteDto> quotes)
+    {
+        var items = quotes?.ToList() ?? [];
+        if (items.Count == 0)
+        {
+            throw new BusinessRuleException("At least one quote item is required for batch creation.");
+        }
+
+        var result = new BatchQuoteResultDto
+        {
+            Total = items.Count
+        };
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            try
+            {
+                int quoteId = await CreateQuoteAsync(items[i]);
+                result.CreatedQuoteIds.Add(quoteId);
+                result.Succeeded++;
+            }
+            catch (Exception ex)
+            {
+                result.Failed++;
+                result.Errors.Add(new BatchItemErrorDto
+                {
+                    Index = i,
+                    Message = ex.Message
+                });
+            }
+        }
+
+        return result;
+    }
+
+    public async Task<int> ExpireOverdueQuotesAsync()
+    {
+        int expiredCount = await _quoteRepository.ExpireOverdueQuotesAsync(DateTime.UtcNow);
+        _logger.LogInformation("Expired {ExpiredCount} overdue active quotes.", expiredCount);
+        return expiredCount;
+    }
 }

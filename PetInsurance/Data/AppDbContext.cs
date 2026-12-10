@@ -16,6 +16,7 @@ public class AppDbContext : DbContext
     public DbSet<Quote> Quotes => Set<Quote>();
     public DbSet<QuoteCoverage> QuoteCoverages => Set<QuoteCoverage>();
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -26,6 +27,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Pet>().ToTable("Pets");
         modelBuilder.Entity<Quote>().ToTable("Quotes");
         modelBuilder.Entity<QuoteCoverage>().ToTable("QuoteCoverages");
+        modelBuilder.Entity<AuditLog>().ToTable("AuditLogs");
 
         // Convert DateOnly for Pet.DateOfBirth to handle Postgres timestamp/date smoothly
         modelBuilder.Entity<Pet>()

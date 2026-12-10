@@ -1,0 +1,12 @@
+**/.git
+**/.github
+**/.vs
+**/.vscode
+**/bin
+**/obj
+**/out
+*.md
+*.xlsx
+*.user
+*.suo
+PetInsuranceTests/

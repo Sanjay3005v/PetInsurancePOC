@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PetInsurance.DTOs;
 using PetInsurance.Services.Interfaces;
 
@@ -27,6 +28,14 @@ namespace PetInsurance.Controllers
                 nameof(GetQuote),
                 new { id = quoteId },
                 new { QuoteId = quoteId });
+        }
+
+        [EnableRateLimiting("batch")]
+        [HttpPost("batch")]
+        public async Task<IActionResult> CreateQuotesBatch(List<CreateQuoteDto> dtos)
+        {
+            var result = await _quoteService.CreateQuotesBatchAsync(dtos);
+            return Ok(result);
         }
 
         [HttpGet]

@@ -246,6 +246,14 @@ public class QuoteRepository :IQuoteRepository
         }
     }
 
+    public async Task<int> ExpireOverdueQuotesAsync(DateTime utcNow)
+    {
+        return await _context.Quotes
+            .Where(q => q.Status == QuoteStatus.Active && q.ExpiryDate < utcNow)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(q => q.Status, QuoteStatus.Expired));
+    }
+
     public async Task SaveQuoteChangesAsync()
     {
         await _context.SaveChangesAsync();
