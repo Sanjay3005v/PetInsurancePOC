@@ -26,6 +26,32 @@ public class CustomerRepository : ICustomerRepository
         return await _context.Customers
             .FirstOrDefaultAsync(c => c.Email == email);
     }
+
+    public async Task<List<Customer>> SearchActiveCustomersAsync(string? query, int limit = 20)
+    {
+        int safeLimit = limit is > 0 and <= 50 ? limit : 20;
+
+        var customersQuery = _context.Customers
+            .Include(c => c.Pets.Where(p => p.IsActive))
+            .Where(c => c.IsActive);
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            string qLower = query.Trim().ToLower();
+            customersQuery = customersQuery.Where(c =>
+                c.FirstName.ToLower().Contains(qLower) ||
+                c.LastName.ToLower().Contains(qLower) ||
+                (c.FirstName + " " + c.LastName).ToLower().Contains(qLower) ||
+                c.Email.ToLower().Contains(qLower) ||
+                c.Phone.ToLower().Contains(qLower));
+        }
+
+        return await customersQuery
+            .OrderBy(c => c.FirstName)
+            .ThenBy(c => c.LastName)
+            .Take(safeLimit)
+            .ToListAsync();
+    }
      
     public async Task AddCustomerAsync(Customer customer)
     {

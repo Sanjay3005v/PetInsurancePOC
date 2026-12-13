@@ -119,4 +119,55 @@ public class QuoteRepositoryLinqTests
         // Assert
         exists.Should().BeTrue();
     }
+
+    [Test]
+    public async Task GetQuoteByIdAsync_IncludesCustomerPetAndCoverage()
+    {
+        var q = await _context.Quotes.FirstAsync(x => x.QuoteNumber == "QT-001");
+        _context.QuoteCoverages.Add(new QuoteCoverage
+        {
+            QuoteId = q.QuoteId,
+            AnnualLimit = 5000,
+            Deductible = 250,
+            ReimbursementPct = 80,
+            Wellness = true
+        });
+        await _context.SaveChangesAsync();
+
+        _context.ChangeTracker.Clear();
+
+        var loaded = await _repository.GetQuoteByIdAsync(q.QuoteId);
+
+        loaded.Should().NotBeNull();
+        loaded!.Customer.Should().NotBeNull();
+        loaded.Pet.Should().NotBeNull();
+        loaded.QuoteCoverage.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task SyncRelatedQuotesAsync_UpdatesOtherQuotesForSameCustomerAndPet_ExcludesCurrentQuote()
+    {
+        var q1 = await _context.Quotes.Include(q => q.Customer).Include(q => q.Pet).FirstAsync(q => q.QuoteNumber == "QT-001");
+        var q3 = await _context.Quotes.FirstAsync(q => q.QuoteNumber == "QT-003");
+        var q2 = await _context.Quotes.FirstAsync(q => q.QuoteNumber == "QT-002");
+
+        q1.Customer!.FirstName = "Johnny";
+        q1.Customer.LastName = "Updated";
+        q1.Customer.Phone = "555-9999";
+        q1.Pet!.PetName = "Maximus";
+        q1.Pet.Breed = "Labrador";
+
+        await _repository.SyncRelatedQuotesAsync(q1.Customer, q1.Pet, q1.QuoteId);
+        await _repository.SaveQuoteChangesAsync();
+
+        // q3 shares CustomerId & PetId with q1, so it must be synced
+        q3.CustomerName.Should().Be("Johnny Updated");
+        q3.CustomerPhone.Should().Be("555-9999");
+        q3.PetName.Should().Be("Maximus");
+        q3.Breed.Should().Be("Labrador");
+
+        // q2 belongs to a different customer & pet, so it must remain untouched
+        q2.CustomerName.Should().BeEmpty();
+        q2.PetName.Should().BeEmpty();
+    }
 }

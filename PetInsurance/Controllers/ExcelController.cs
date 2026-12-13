@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PetInsurance.Exceptions;
 using PetInsurance.Services.Interfaces;
 
@@ -12,6 +13,7 @@ namespace PetInsurance.Controllers;
 [ApiController]
 public class ExcelController : ControllerBase
 {
+    private const long MaxUploadBytes = 10 * 1024 * 1024;
     private readonly IExcelService _excelService;
 
     public ExcelController(IExcelService excelService)
@@ -19,12 +21,19 @@ public class ExcelController : ControllerBase
         _excelService = excelService;
     }
 
+    [EnableRateLimiting("batch")]
+    [RequestSizeLimit(MaxUploadBytes)]
     [HttpPost("quotes/import")]
     public async Task<IActionResult> ImportQuotes(IFormFile file)
     {
         if (file is null || file.Length == 0)
         {
             throw new BusinessRuleException("Please provide a valid Excel file.");
+        }
+
+        if (file.Length > MaxUploadBytes)
+        {
+            throw new BusinessRuleException("Excel file size must not exceed 10 MB.");
         }
 
         if (!file.FileName.EndsWith(".xlsx", System.StringComparison.OrdinalIgnoreCase))

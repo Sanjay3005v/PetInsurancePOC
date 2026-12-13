@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using PetInsurance.DTOs;
+using PetInsurance.Models;
 using PetInsurance.Services.Interfaces;
 
 namespace PetInsurance.Controllers
 {
     
+    [EnableRateLimiting("auth")]
     [Route("api/[controller]")]
     [ApiController]
     public class AuthController : ControllerBase
@@ -38,5 +41,18 @@ namespace PetInsurance.Controllers
             
             return Ok(response);
         }
+
+        [Authorize(Roles = UserRoles.Admin)]
+        [HttpPut("users/{userName}/role")]
+        public async Task<IActionResult> UpdateUserRole(string userName, [FromBody] UpdateRoleDto dto)
+        {
+            await _authService.UpdateUserRoleAsync(userName, dto.Role);
+            return Ok(new { Message = $"Role updated to '{UserRoles.Normalize(dto.Role)}' for user '{userName}'." });
+        }
+    }
+
+    public class UpdateRoleDto
+    {
+        public string Role { get; set; } = string.Empty;
     }
 }

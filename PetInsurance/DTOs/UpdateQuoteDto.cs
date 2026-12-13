@@ -8,6 +8,10 @@ public class UpdateQuoteDto
     public string? LastName { get; set; }
     public string? Phone { get; set; }
     public string? ZipCode { get; set; }
+    public string? AddressLine1 { get; set; }
+    public string? City { get; set; }
+    public string? State { get; set; }
+    public string? CommunicationPreference { get; set; }
 
     public string? PetName { get; set; }
     public string? Species { get; set; }
@@ -20,4 +24,6 @@ public class UpdateQuoteDto
     public decimal Deductible { get; set; }
     public decimal ReimbursementPct { get; set; }
     public bool Wellness { get; set; }
+    public string? PaymentFrequency { get; set; }
+    public string? CoverageType { get; set; }
 }

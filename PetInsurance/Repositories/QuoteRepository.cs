@@ -199,6 +199,61 @@ public class QuoteRepository :IQuoteRepository
         };
     }
      
+    public async Task SyncRelatedQuotesAsync(Customer? customer, Pet? pet, int excludeQuoteId)
+    {
+        if (customer is null && pet is null)
+        {
+            return;
+        }
+
+        int? customerId = customer?.CustomerId;
+        int? petId = pet?.PetId;
+
+        var relatedQuotes = await _context.Quotes
+            .Where(q => q.QuoteId != excludeQuoteId &&
+                        ((customerId.HasValue && q.CustomerId == customerId.Value) ||
+                         (petId.HasValue && q.PetId == petId.Value)))
+            .ToListAsync();
+
+        int? petAge = null;
+        if (pet != null && pet.DateOfBirth != default)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            int age = today.Year - pet.DateOfBirth.Year;
+            if (pet.DateOfBirth > today.AddYears(-age)) age--;
+            petAge = Math.Max(0, age);
+        }
+
+        foreach (var q in relatedQuotes)
+        {
+            if (customer != null && q.CustomerId == customer.CustomerId)
+            {
+                q.CustomerName = $"{customer.FirstName} {customer.LastName}".Trim();
+                q.CustomerEmail = customer.Email;
+                q.CustomerPhone = customer.Phone;
+            }
+
+            if (pet != null && q.PetId == pet.PetId)
+            {
+                q.PetName = pet.PetName;
+                q.PetType = pet.Species;
+                q.Breed = pet.Breed;
+                if (petAge.HasValue)
+                {
+                    q.Age = petAge.Value;
+                }
+            }
+        }
+    }
+
+    public async Task<int> ExpireOverdueQuotesAsync(DateTime utcNow)
+    {
+        return await _context.Quotes
+            .Where(q => q.Status == QuoteStatus.Active && q.ExpiryDate < utcNow)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(q => q.Status, QuoteStatus.Expired));
+    }
+
     public async Task SaveQuoteChangesAsync()
     {
         await _context.SaveChangesAsync();

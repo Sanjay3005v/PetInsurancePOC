@@ -166,5 +166,25 @@ public class ExcelServiceTests
         importedPet.Should().NotBeNull();
         importedPet!.Gender.Should().Be("Male");
         importedPet.HasPreExistingCondition.Should().BeTrue();
+
+        var importedCustomer = await newContext.Customers.FirstOrDefaultAsync(c => c.Email == "john.doe@example.com");
+        importedCustomer.Should().NotBeNull();
+        importedCustomer!.ZipCode.Should().Be("90210");
+        importedCustomer.AddressLine1.Should().Be("Primary Address");
+
+        var importedQuote = await newContext.Quotes.FirstOrDefaultAsync(q => q.QuoteNumber == "QT-10000001");
+        importedQuote.Should().NotBeNull();
+        importedQuote!.CustomerName.Should().Be("John Doe");
+        importedQuote.CustomerEmail.Should().Be("john.doe@example.com");
+        importedQuote.CustomerPhone.Should().Be("555-0199");
+        importedQuote.PetName.Should().Be("Buddy");
+        importedQuote.PetType.Should().Be("Dog");
+        importedQuote.Breed.Should().Be("Golden Retriever");
+        importedQuote.AnnualPremium.Should().Be(importedQuote.FinalPremium * 12);
+        importedQuote.PaymentFrequency.Should().Be("Monthly");
+        importedQuote.CoverageType.Should().Be("Comprehensive + Wellness");
+        importedQuote.AnnualLimit.Should().Be(5000m);
+        importedQuote.Deductible.Should().Be(250m);
+        importedQuote.ReimbursementPct.Should().Be(0.80m);
     }
 }

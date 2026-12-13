@@ -1,0 +1,20 @@
+name: Scheduled Quote Expiration
+
+on:
+  schedule:
+    # Runs daily at 01:00 UTC
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+jobs:
+  expire-overdue-quotes:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.API_BASE_URL != '' && secrets.CRON_SECRET != '' }}
+
+    steps:
+      - name: Trigger quote expiration batch endpoint
+        run: |
+          curl --fail --show-error --silent \
+            -X POST "${{ secrets.API_BASE_URL }}/api/batch/quotes/expire" \
+            -H "X-Cron-Secret: ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Length: 0"
